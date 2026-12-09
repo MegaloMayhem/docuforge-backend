@@ -1,0 +1,8 @@
+﻿fastapi
+uvicorn
+groq
+pydantic
+python-dotenv
+python-multipart
+pdfplumber
+python-docx
