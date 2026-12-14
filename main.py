@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Form, UploadFile, File
+from fastapi import FastAPI, HTTPException, Form, UploadFile, File, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Any, Dict, Optional
@@ -39,6 +39,10 @@ class AuditResponse(BaseModel):
     structured_json: Dict[str, Any]
     structured_xml: str
     token_savings_metrics: Dict[str, Any]
+
+@app.api_route("/ping", methods=["GET", "HEAD"])
+def ping():
+    return Response(status_code=204)
 
 @app.get("/health")
 def health_check():
@@ -101,7 +105,6 @@ async def audit_document(
 
             elif filename.endswith(".docx"):
                 doc = docx.Document(io.BytesIO(content))
-                # Word has no native physical page concept until rendered, so we cap paragraphs/tables
                 if len(doc.paragraphs) > 150:
                     raise HTTPException(
                         status_code=400, 
@@ -121,7 +124,6 @@ async def audit_document(
         else:
             raise HTTPException(status_code=400, detail="No document provided.")
 
-        # Check if the document is scanned or an image-only PDF
         if not extracted_text.strip():
             raise HTTPException(
                 status_code=422,
@@ -135,7 +137,6 @@ async def audit_document(
                 detail=f"Text length exceeds 3,000 words limit ({word_count} words detected)."
             )
 
-        # Estimate token reduction achieved by stripping XML/binary document boilerplate
         normalized_byte_size = len(extracted_text.encode("utf-8"))
         overhead_reduction = max(0, raw_byte_size - normalized_byte_size)
         token_savings_pct = round((overhead_reduction / raw_byte_size) * 100, 1) if raw_byte_size > 0 else 0
@@ -146,7 +147,6 @@ async def audit_document(
             "CRITICAL: All JSON schema keys MUST remain strictly in English as specified. "
             "Preserve original language inside text values while replacing detected PII with tokens like [REDACTED_NAME_1], [REDACTED_SSN_1]. "
             "Return strictly a raw JSON object."
-        "Return strictly a raw JSON object."
         )
 
         user_prompt = f"""
